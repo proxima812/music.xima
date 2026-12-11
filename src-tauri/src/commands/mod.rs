@@ -12,7 +12,5 @@ pub mod favorites;
 pub mod history;
 pub mod library;
 pub mod player;
-pub mod playlist;
-pub mod search;
 pub mod statistics;
 pub mod track_removal;

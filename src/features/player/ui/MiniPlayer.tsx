@@ -34,7 +34,7 @@ export function MiniPlayer() {
     <Show when={player.current}>
       {(track) => (
         <div
-          class="depth-floating animate-in slide-in-from-bottom-4 fade-in-0 relative h-mini-player w-full shrink-0 touch-none overflow-hidden border-t border-border duration-200 ease-out-fluid"
+          class="depth-floating animate-in slide-in-from-bottom-4 fade-in-0 relative h-mini-player w-full shrink-0 touch-none overflow-hidden rounded-3xl border border-border duration-200 ease-out-fluid"
           onTouchStart={swipe.onTouchStart}
           onTouchMove={swipe.onTouchMove}
           onTouchEnd={swipe.onTouchEnd}
@@ -42,7 +42,7 @@ export function MiniPlayer() {
         >
           <div class="absolute inset-x-0 top-0 h-0.5 bg-separator">
             <div
-              class="h-full bg-accent transition-[width] duration-200 ease-linear"
+              class="h-full seek-fill transition-[width] duration-200 ease-linear"
               style={{ width: `${progress()}%` }}
             />
           </div>

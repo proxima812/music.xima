@@ -1,5 +1,5 @@
 import { A } from '@solidjs/router'
-import { Library, ListMusic, House, Search, type LucideProps } from 'lucide-solid'
+import { Heart, House, Settings, type LucideProps } from 'lucide-solid'
 import { For, type Component } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 
@@ -13,9 +13,8 @@ type NavItem = {
 
 const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', label: 'Главная', icon: House, exact: true },
-  { href: '/library', label: 'Библиотека', icon: Library, exact: false },
-  { href: '/search', label: 'Поиск', icon: Search, exact: false },
-  { href: '/playlists', label: 'Плейлисты', icon: ListMusic, exact: false },
+  { href: '/settings', label: 'Настройки', icon: Settings, exact: false },
+  { href: '/favorites', label: 'Избранные', icon: Heart, exact: true },
 ]
 
 /** Нижняя навигация: 4 вкладки, активная — токеном accent, с учётом safe-area. */
@@ -23,9 +22,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Основная навигация"
-      class="depth-bar safe-bottom w-full border-t border-border"
+      class="w-full overflow-hidden rounded-[2rem] bg-background/70 backdrop-blur-xl"
     >
-      <ul class="mx-auto flex h-nav w-full max-w-3xl items-stretch">
+      <ul class="mx-auto flex h-nav w-full max-w-3xl items-stretch p-1.5">
         <For each={NAV_ITEMS}>
           {(item) => (
             <li class="flex min-w-0 flex-1">
@@ -33,7 +32,7 @@ export function BottomNav() {
                 href={item.href}
                 end={item.exact}
                 class="flex min-h-11 w-full flex-col items-center justify-center gap-1 px-1 no-highlight transition-[color,transform] duration-150 active:scale-95"
-                activeClass="text-accent"
+                activeClass="text-accent bg-foreground/10 rounded-full"
                 inactiveClass="text-muted"
               >
                 <Dynamic component={item.icon} size={22} aria-hidden="true" />

@@ -71,7 +71,7 @@ function PlayerDock() {
 
   return (
     <>
-      <div class="fixed inset-x-0 bottom-0 z-40 flex flex-col">
+      <div class="fixed inset-x-4 bottom-[calc(1rem+var(--safe-bottom))] z-40 flex flex-col gap-2">
         <Show when={hasCurrentTrack()}>
           <MiniPlayer />
         </Show>

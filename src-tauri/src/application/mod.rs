@@ -9,9 +9,7 @@
 pub mod history_service;
 pub mod library_service;
 pub mod player_service;
-pub mod playlist_service;
 pub mod scan_service;
-pub mod search_service;
 pub mod statistics_service;
 pub mod track_removal_service;
 
@@ -20,9 +18,7 @@ pub use library_service::LibraryService;
 pub use player_service::{
     PlayerPort, PlayerService, MAX_CROSSFADE_MS, MAX_SPEED, MAX_VOLUME, MIN_SPEED, MIN_VOLUME,
 };
-pub use playlist_service::PlaylistService;
 pub use scan_service::{ProgressCallback, ScanBatch, ScanService, ScannerPort, MEDIA_STORE_ROOT};
-pub use search_service::SearchService;
 pub use statistics_service::StatisticsService;
 pub use track_removal_service::{
     RecoveryFailure, RecoveryReport, TrackFilePort, TrackRemovalService,

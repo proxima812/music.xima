@@ -208,7 +208,14 @@ impl ScanService {
             let mut batches = 0usize;
             loop {
                 self.set_phase(PHASE_READING);
-                let batch = self.fetch(&source, since, cursor.as_deref()).await?;
+                let mut batch = self.fetch(&source, since, cursor.as_deref()).await?;
+
+                // Теги чиним до записи: в библиотеке должны лежать уже честные
+                // исполнитель и название, иначе сортировка, группировка и поиск
+                // работают по мусору вроде исполнителя «Download».
+                for track in &mut batch.tracks {
+                    track.normalize_tags();
+                }
 
                 if !batch.tracks.is_empty() {
                     self.set_phase(PHASE_WRITING);

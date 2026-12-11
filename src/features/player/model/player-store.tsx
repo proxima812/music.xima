@@ -49,6 +49,15 @@ import { toast } from '@/shared/ui/Toasts'
  * и сбрасывается на каждом входящем состоянии.
  */
 
+/** Настройки запуска очереди. */
+export type PlayTracksOptions = {
+  /**
+   * Разворачивать ли полноэкранный плеер. Главная запускает треки, не открывая
+   * его: там список — основной экран, и прыжок на плеер сбивает просмотр.
+   */
+  openFull?: boolean
+}
+
 export type PlayerApi = {
   readonly state: PlaybackState
   readonly queue: readonly Track[]
@@ -60,7 +69,7 @@ export type PlayerApi = {
   next(): void
   prev(): void
   seek(positionMs: number): void
-  playTracks(trackIds: number[], startIndex?: number): void
+  playTracks(trackIds: number[], startIndex?: number, options?: PlayTracksOptions): void
   setShuffle(enabled: boolean): void
   setRepeat(mode: RepeatMode): void
   addNext(trackIds: number[]): void
@@ -253,7 +262,11 @@ export function PlayerProvider(props: ParentProps) {
     perform('Не удалось перемотать', () => playerSeek(target))
   }
 
-  const playTracks = (trackIds: number[], startIndex = 0): void => {
+  const playTracks = (
+    trackIds: number[],
+    startIndex = 0,
+    options: PlayTracksOptions = {},
+  ): void => {
     if (trackIds.length === 0) return
 
     const index = Math.round(clamp(startIndex, 0, trackIds.length - 1))
@@ -268,7 +281,7 @@ export function PlayerProvider(props: ParentProps) {
 
     // Запуск с любого списка — это «покажи мне, что играет»: разворачиваем плеер
     // сразу, не дожидаясь ответа нативного слоя, иначе экран прыгает с задержкой.
-    setIsFullOpen(true)
+    if (options.openFull !== false) setIsFullOpen(true)
 
     perform('Не удалось запустить воспроизведение', async () => {
       await playerSetQueue(trackIds, index, true)

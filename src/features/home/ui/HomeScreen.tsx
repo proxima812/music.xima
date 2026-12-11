@@ -1,6 +1,6 @@
-import { useNavigate } from '@solidjs/router'
-import { FolderPlus, Settings, Shuffle, Sparkles } from 'lucide-solid'
-import { createEffect, createSignal, Match, onCleanup, Show, Switch } from 'solid-js'
+import { useLocation, useNavigate } from '@solidjs/router'
+import { FolderPlus, Heart, Shuffle } from 'lucide-solid'
+import { createEffect, createMemo, createResource, createSignal, Match, onCleanup, Show, Switch } from 'solid-js'
 
 import { useSettings } from '@/app/providers'
 import {
@@ -16,7 +16,8 @@ import { ErrorState, ListSkeleton } from '@/features/library/ui/LibraryStates'
 import { SortMenu } from '@/features/library/ui/SortMenu'
 import { usePlayer } from '@/features/player/model/player-store'
 import { TrackMenu } from '@/features/player/ui/TrackMenu'
-import type { Track } from '@/shared/ipc'
+import { favoriteList, type Track } from '@/shared/ipc'
+import { isFavorite, toggleFavorite } from '@/features/player/model/favorites'
 import { formatPlural } from '@/shared/lib'
 import {
   Button,
@@ -31,11 +32,24 @@ import {
 } from '@/shared/ui'
 
 /**
- * Главная — это вся музыка одним списком. Никаких каруселей и подборок:
- * открыл приложение, видишь треки, нажал — играет.
+ * Главная открывается на избранном. Все песни доступны во втором разделе.
  */
 export function HomeScreen() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [section, setSection] = createSignal<'favorites' | 'all'>('favorites')
+  createEffect(() => {
+    location.pathname
+    setSection('favorites')
+  })
+  const [favorites, { refetch: refetchFavorites }] = createResource(libraryVersion, favoriteList)
+  const items = createMemo(() => {
+    if (section() === 'all') return tracksList.items()
+    const known = new Map(
+      [...(favorites() ?? []), ...tracksList.items()].map((track) => [track.id, track]),
+    )
+    return [...known.values()].filter(isFavorite)
+  })
   const player = usePlayer()
   const settings = useSettings()
 
@@ -66,22 +80,26 @@ export function HomeScreen() {
   })
 
   const playFrom = (index: number | undefined): void => {
-    const items = tracksList.items()
-    if (items.length === 0) return
+    const queue = items()
+    if (queue.length === 0) return
     player.setShuffle(false)
+    // Главная — это список, а не витрина плеера: трек уходит играть, но экран
+    // остаётся на месте, чтобы можно было листать дальше.
     player.playTracks(
-      items.map((track) => track.id),
+      queue.map((track) => track.id),
       index ?? 0,
+      { openFull: false },
     )
   }
 
   const shuffleAll = (): void => {
-    const items = tracksList.items()
-    if (items.length === 0) return
+    const queue = items()
+    if (queue.length === 0) return
     player.setShuffle(true)
     player.playTracks(
-      items.map((track) => track.id),
-      Math.floor(Math.random() * items.length),
+      queue.map((track) => track.id),
+      Math.floor(Math.random() * queue.length),
+      { openFull: false },
     )
   }
 
@@ -89,44 +107,30 @@ export function HomeScreen() {
 
   return (
     <Screen scrollable={false}>
-      <TopBar
-        title="xima.music"
-        right={
-          <>
-            <IconButton
-              label="Умные плейлисты"
-              onClick={() => {
-                navigate('/smart')
-              }}
-            >
-              <Sparkles aria-hidden="true" />
-            </IconButton>
-            <IconButton
-              label="Настройки"
-              onClick={() => {
-                navigate('/settings')
-              }}
-            >
-              <Settings aria-hidden="true" />
-            </IconButton>
-          </>
-        }
-      />
+      <TopBar title="xima.music" />
+      <div class="flex shrink-0 gap-2 px-4 pb-4" role="group" aria-label="Песни">
+        <Button variant={section() === 'favorites' ? 'secondary' : 'ghost'} aria-pressed={section() === 'favorites'} onClick={() => setSection('favorites')}>Избранные</Button>
+        <Button variant={section() === 'all' ? 'secondary' : 'ghost'} aria-pressed={section() === 'all'} onClick={() => setSection('all')}>Все песни</Button>
+      </div>
 
       <Switch>
-        <Match when={tracksList.items().length === 0 && tracksList.error() !== null}>
+        <Match when={tracksList.items().length === 0 && tracksList.error() !== null || section() === 'favorites' && favorites.error !== undefined}>
           <ErrorState
-            message={tracksList.error() ?? ''}
+            message={tracksList.error() ?? String(favorites.error ?? '')}
             onRetry={() => {
               tracksList.retry()
+              void refetchFavorites()
             }}
           />
         </Match>
 
-        <Match when={!tracksList.loaded()}>
+        <Match when={!tracksList.loaded() || (section() === 'favorites' && favorites.loading)}>
           <ListSkeleton />
         </Match>
 
+        <Match when={section() === 'favorites' && items().length === 0}>
+          <EmptyState icon={<Heart aria-hidden="true" />} title="Избранных песен пока нет" description="Добавьте песни для постоянного прослушивания из раздела «Все песни»." action={<Button onClick={() => setSection('all')}>Добавить песни</Button>} />
+        </Match>
         <Match when={tracksList.items().length === 0}>
           <EmptyState
             class="min-h-[60vh]"
@@ -146,10 +150,10 @@ export function HomeScreen() {
           />
         </Match>
 
-        <Match when={tracksList.items().length > 0}>
+        <Match when={items().length > 0}>
           <div class="flex min-h-11 shrink-0 items-center justify-between gap-3 px-4 pb-2">
             <span class="truncate text-xs text-muted tabular-nums">
-              {formatPlural(tracksList.total(), TRACK_FORMS)}
+              {formatPlural(section() === 'all' ? tracksList.total() : items().length, TRACK_FORMS)}
             </span>
             <div class="flex shrink-0 items-center gap-1">
               <Button size="sm" variant="tertiary" onClick={shuffleAll}>
@@ -167,22 +171,29 @@ export function HomeScreen() {
 
           <div ref={setScroller} class="relative min-h-0 flex-1">
             <VirtualList
-              items={tracksList.items()}
+              items={items()}
               estimateSize={TRACK_ROW_HEIGHT}
-              class="pb-player-stack"
+              contentClass="pb-player-stack"
             >
               {(track, index) => (
-                <TrackRow
-                  track={track}
-                  index={index}
-                  active={isCurrent(track)}
-                  onPlay={(_track, position) => {
-                    playFrom(position)
-                  }}
-                  onMenu={(selected) => {
-                    setMenuTrack(selected)
-                  }}
-                />
+                <div class="flex items-center">
+                  <div class="min-w-0 flex-1">
+                    <TrackRow
+                      track={track}
+                      index={index}
+                      active={isCurrent(track)}
+                      onPlay={(_track, position) => {
+                        playFrom(position)
+                      }}
+                      onMenu={(selected) => {
+                        setMenuTrack(selected)
+                      }}
+                    />
+                  </div>
+                  <IconButton label={isFavorite(track) ? `Убрать из избранного: ${track.title}` : `В избранное: ${track.title}`} class="mr-3 shrink-0" onClick={() => toggleFavorite(track)}>
+                    <Heart size={20} fill={isFavorite(track) ? 'currentColor' : 'none'} aria-hidden="true" />
+                  </IconButton>
+                </div>
               )}
             </VirtualList>
 

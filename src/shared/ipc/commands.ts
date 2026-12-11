@@ -9,15 +9,11 @@ import type {
   LibraryStats,
   Page,
   PlaybackState,
-  Playlist,
   RankedTrack,
   RepeatMode,
   ScanMode,
   ScanResult,
   ScanStatus,
-  SearchResults,
-  SmartPlaylist,
-  SmartPlaylistDraft,
   StatsRange,
   Track,
   TrackQuery,
@@ -91,60 +87,6 @@ export const trackDeleteFile = (id: number): Promise<DeleteTrackResult> =>
 
 export const artworkUri = (coverKey: string): Promise<string | null> =>
   call('artwork_uri', { coverKey })
-
-// ─── search.rs ───────────────────────────────────────────────────────────────
-
-export const searchAll = (q: string, limit: number): Promise<SearchResults> =>
-  call('search_all', { q, limit })
-
-export const searchTracks = (q: string, limit: number): Promise<Track[]> =>
-  call('search_tracks', { q, limit })
-
-// ─── playlist.rs ─────────────────────────────────────────────────────────────
-
-export const playlistList = (): Promise<Playlist[]> => call('playlist_list')
-
-export const playlistGet = (id: number): Promise<Playlist> => call('playlist_get', { id })
-
-export const playlistCreate = (name: string): Promise<Playlist> => call('playlist_create', { name })
-
-export const playlistRename = (id: number, name: string): Promise<void> =>
-  call('playlist_rename', { id, name })
-
-export const playlistDelete = (id: number): Promise<void> => call('playlist_delete', { id })
-
-export const playlistTracks = (id: number): Promise<Track[]> => call('playlist_tracks', { id })
-
-export const playlistAddTracks = (id: number, trackIds: number[]): Promise<void> =>
-  call('playlist_add_tracks', { id, trackIds })
-
-export const playlistRemoveAt = (id: number, position: number): Promise<void> =>
-  call('playlist_remove_at', { id, position })
-
-export const playlistReorder = (id: number, from: number, to: number): Promise<void> =>
-  call('playlist_reorder', { id, from, to })
-
-export const smartPlaylistList = (): Promise<SmartPlaylist[]> => call('smart_playlist_list')
-
-export const smartPlaylistGet = (id: number): Promise<SmartPlaylist> =>
-  call('smart_playlist_get', { id })
-
-export const smartPlaylistCreate = (draft: SmartPlaylistDraft): Promise<SmartPlaylist> =>
-  call('smart_playlist_create', { draft })
-
-export const smartPlaylistUpdate = (
-  id: number,
-  draft: SmartPlaylistDraft,
-): Promise<SmartPlaylist> => call('smart_playlist_update', { id, draft })
-
-export const smartPlaylistDelete = (id: number): Promise<void> =>
-  call('smart_playlist_delete', { id })
-
-export const smartPlaylistResolve = (id: number): Promise<Track[]> =>
-  call('smart_playlist_resolve', { id })
-
-export const smartPlaylistPreview = (draft: SmartPlaylistDraft): Promise<Track[]> =>
-  call('smart_playlist_preview', { draft })
 
 // ─── favorites.rs / history / statistics.rs ──────────────────────────────────
 

@@ -81,10 +81,11 @@ export function SeekBar(props: SeekBarProps) {
   }
 
   return (
-    <div class={cn('flex w-full flex-col gap-1', props.class)} data-no-swipe="true">
+    <div class={cn('flex w-full flex-col gap-2', props.class)} data-no-swipe="true">
       <Slider
         variant="media"
         smooth={dragValue() === null}
+        active={dragValue() !== null}
         value={value()}
         min={0}
         max={duration() === 0 ? STEP_MS : duration()}
@@ -97,9 +98,16 @@ export function SeekBar(props: SeekBarProps) {
         onChangeEnd={commit}
       />
 
-      <div class="flex items-center justify-between text-xs tabular-nums text-muted">
-        <span>{formatDuration(value())}</span>
-        <span>{formatDuration(duration())}</span>
+      <div class="flex items-center justify-between text-xs font-medium tabular-nums text-muted">
+        <span
+          class={cn(
+            'transition-colors duration-200',
+            dragValue() !== null && 'text-foreground',
+          )}
+        >
+          {formatDuration(value())}
+        </span>
+        <span>-{formatDuration(Math.max(0, duration() - value()))}</span>
       </div>
     </div>
   )

@@ -710,6 +710,10 @@ pub struct QueueItem {
     pub artist: Option<String>,
     pub album: Option<String>,
     pub duration_ms: i64,
+    /// Позиция в альбоме: по ней нативный слой узнаёт бесшовный стык
+    /// (соседние треки одного альбома играются встык, без кроссфейда).
+    pub track_number: Option<i32>,
+    pub disc_number: Option<i32>,
     /// file:// или content:// на обложку в кэше приложения.
     pub artwork_uri: Option<String>,
 }

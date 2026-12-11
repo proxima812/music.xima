@@ -12,6 +12,7 @@ pub mod scan;
 pub mod smart;
 pub mod sort;
 pub mod stats;
+pub mod tags;
 pub mod taxonomy;
 pub mod track;
 pub mod track_removal;
@@ -31,6 +32,7 @@ pub use scan::{
 pub use smart::{NumOp, SmartPlaylist, SmartPlaylistDraft, SmartRule, SmartSort};
 pub use sort::normalize_sort_key;
 pub use stats::{RankedTrack, StatsRange, MS_PER_DAY};
+pub use tags::{is_junk_artist, split_artist_title, strip_site_noise};
 pub use taxonomy::{folder_name, folder_parent, Folder, Genre, FOLDER_SEPARATOR};
 pub use track::Track;
 pub use track_removal::{DeleteTrackResult, FileDeleteOutcome, HiddenTrack, PendingDeletion};

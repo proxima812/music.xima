@@ -8,14 +8,12 @@
 use std::sync::Arc;
 
 use crate::application::{
-    HistoryService, LibraryService, PlayerService, PlaylistService, ScanService, SearchService,
-    StatisticsService, TrackRemovalService,
+    HistoryService, LibraryService, PlayerService, ScanService, StatisticsService,
+    TrackRemovalService,
 };
 
 pub struct AppState {
     pub library: Arc<LibraryService>,
-    pub search: Arc<SearchService>,
-    pub playlists: Arc<PlaylistService>,
     pub history: Arc<HistoryService>,
     pub statistics: Arc<StatisticsService>,
     pub player: Arc<PlayerService>,

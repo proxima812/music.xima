@@ -92,6 +92,8 @@ internal fun queueItemFrom(json: JSONObject): QueueItem? {
         artist = json.stringOrNull("artist"),
         album = json.stringOrNull("album"),
         durationMs = json.longOrNull("durationMs")?.coerceAtLeast(0L) ?: 0L,
+        trackNumber = json.intOrNull("trackNumber"),
+        discNumber = json.intOrNull("discNumber"),
         artworkUri = json.stringOrNull("artworkUri"),
     )
 }

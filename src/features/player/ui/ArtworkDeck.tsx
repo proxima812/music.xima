@@ -20,10 +20,16 @@ type DeckCardProps = {
   reducedMotion: boolean
 }
 
+/*
+ * Соседние обложки в покое стоят за пределами контейнера, а не «выглядывают»
+ * из-за краёв текущей. Карточка занимает 78 cqw контейнера и центрирована,
+ * значит до его края от её края — 11 cqw, то есть 14% ширины самой карточки:
+ * 115% уводит соседа целиком за обрез, и он появляется только на свайпе.
+ */
 const RESTING_OFFSET: Record<DeckPosition, string> = {
-  previous: '-101%',
+  previous: '-115%',
   current: '0px',
-  next: '101%',
+  next: '115%',
 }
 
 function DeckCard(props: DeckCardProps) {

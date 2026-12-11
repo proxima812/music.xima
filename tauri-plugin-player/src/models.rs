@@ -86,6 +86,10 @@ pub struct QueueItem {
     pub artist: Option<String>,
     pub album: Option<String>,
     pub duration_ms: i64,
+    /// Track / disc position inside the album. The native side needs them to
+    /// tell an album seam (which must stay gapless) from an unrelated one.
+    pub track_number: Option<i32>,
+    pub disc_number: Option<i32>,
     /// `file://` or `content://` pointing at the artwork cache.
     pub artwork_uri: Option<String>,
 }
@@ -267,6 +271,8 @@ mod tests {
             artist: None,
             album: Some("Album".into()),
             duration_ms: 180_000,
+            track_number: Some(3),
+            disc_number: Some(1),
             artwork_uri: None,
         };
         let value = serde_json::to_value(&item).expect("item serializes");
@@ -275,6 +281,8 @@ mod tests {
             value.get("durationMs").and_then(|v| v.as_i64()),
             Some(180_000)
         );
+        assert_eq!(value.get("trackNumber").and_then(|v| v.as_i64()), Some(3));
+        assert_eq!(value.get("discNumber").and_then(|v| v.as_i64()), Some(1));
         assert!(value.get("artworkUri").is_some_and(|v| v.is_null()));
 
         let back: QueueItem = serde_json::from_value(value).expect("item deserializes");

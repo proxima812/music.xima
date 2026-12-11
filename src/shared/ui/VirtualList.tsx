@@ -92,33 +92,37 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
         props.class,
       )}
     >
-      <div
-        class={cn('relative w-full', props.contentClass)}
-        style={{ height: `${totalSize()}px` }}
-      >
-        <For each={visibleIndexes()}>
-          {(index) => {
-            // Строку ищем по индексу, а не берём объект из `<For>`: он новый на
-            // каждом кадре, и вместе с ним пересоздавался бы весь DOM.
-            const row = createMemo(() => rows().find((candidate) => candidate.index === index))
-
-            return (
-              <Show when={row()}>
-                {(current) => (
-                  <div
-                    class="absolute inset-x-0 top-0"
-                    style={{
-                      height: `${current().size}px`,
-                      transform: `translateY(${current().start}px)`,
-                    }}
-                  >
-                    <Show when={props.items[index]}>{(item) => props.children(item(), index)}</Show>
-                  </div>
-                )}
-              </Show>
-            )
-          }}
-        </For>
+      {/*
+        Отступы `contentClass` — на обёртке, а не на распорке: у распорки высота
+        задана инлайном, и при `border-box` нижний отступ съедался ею — последние
+        строки оставались под мини-плеером и навигацией.
+      */}
+      <div class={cn('w-full', props.contentClass)}>
+        <div class="relative w-full" style={{ height: `${totalSize()}px` }}>
+          <For each={visibleIndexes()}>
+            {(index) => {
+              // Строку ищем по индексу, а не берём объект из `<For>`: он новый на
+              // каждом кадре, и вместе с ним пересоздавался бы весь DOM.
+              const row = createMemo(() => rows().find((candidate) => candidate.index === index))
+  
+              return (
+                <Show when={row()}>
+                  {(current) => (
+                    <div
+                      class="absolute inset-x-0 top-0"
+                      style={{
+                        height: `${current().size}px`,
+                        transform: `translateY(${current().start}px)`,
+                      }}
+                    >
+                      <Show when={props.items[index]}>{(item) => props.children(item(), index)}</Show>
+                    </div>
+                  )}
+                </Show>
+              )
+            }}
+          </For>
+        </div>
       </div>
     </div>
   )

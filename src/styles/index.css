@@ -21,11 +21,36 @@
 @theme {
   --spacing-nav: 4rem; /* bottom navigation height */
   --spacing-mini-player: 4rem; /* mini player height */
-  --spacing-player-stack: 8rem; /* nav + mini player */
+  --spacing-player-stack: 10rem; /* nav + mini player */
   --ease-player: var(--ease-out-expo);
+
+  /* Полоса перемотки — единственное синее пятно в интерфейсе: градиент
+     от насыщенного синего к тёмному, чтобы прогресс читался как объём. */
+  --color-seek-from: oklch(62.04% 0.195 253.83);
+  --color-seek-to: oklch(38% 0.13 262);
 }
 
 @layer base {
+  /*
+   * Акцент — не цвет, а контур. Вместо синей заливки везде, где раньше был
+   * акцент, теперь белый текст и белая обводка на прозрачном фоне: интерфейс
+   * держится на обложках, а не на фирменном синем.
+   */
+  :root,
+  .light,
+  .default,
+  .dark,
+  [data-theme='light'],
+  [data-theme='dark'],
+  [data-theme='default'] {
+    --accent: oklch(100% 0 0);
+    --accent-foreground: oklch(20% 0 0);
+    --accent-hover: oklch(100% 0 0);
+    --accent-soft: transparent;
+    --accent-soft-foreground: oklch(100% 0 0);
+    --accent-soft-hover: color-mix(in oklab, oklch(100% 0 0) 10%, transparent);
+  }
+
   :root {
     /* Safe areas — Android gesture nav / status bar. */
     --safe-top: env(safe-area-inset-top, 0px);
@@ -118,4 +143,28 @@
 @utility depth-bar {
   background-color: color-mix(in oklab, var(--color-background) 84%, transparent);
   backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* ---------------------------------------------------------------------------
+ * Акцентный контейнер в outline-стиле: прозрачный фон, белая рамка, белый
+ * текст. Заменяет прежнюю пару `bg-accent-soft` + `text-accent-soft-foreground`.
+ * ------------------------------------------------------------------------- */
+@utility accent-outline {
+  background-color: transparent;
+  color: var(--color-accent);
+  border: 1px solid color-mix(in oklab, var(--color-accent) 55%, transparent);
+}
+
+/* Заливка перемотки: синий → тёмно-синий вдоль пройденного времени. */
+/* Мягкое свечение заливки: прогресс светится тем же синим, что и сама полоса. */
+@utility seek-glow {
+  box-shadow: 0 0 10px color-mix(in oklab, var(--color-seek-from) 55%, transparent);
+}
+
+@utility seek-fill {
+  background-image: linear-gradient(
+    to right,
+    var(--color-seek-from),
+    var(--color-seek-to)
+  );
 }

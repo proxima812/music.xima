@@ -17,7 +17,7 @@ export type SliderProps = {
   disabled?: boolean
   ariaLabel?: string
   /**
-   * `media` — тонкая полоса перемотки: дорожка 6 px, круглая ручка.
+   * `media` — тонкая полоса перемотки: дорожка 4 px (8 px под пальцем), круглая ручка.
    * Пресет HeroUI рассчитан на «толстый» слайдер настроек: дорожка 20 px,
    * прямоугольная заливка внутри скруглённой дорожки и ручка-пилюля того же
    * цвета — под треком это читается как переключатель, а не как прогресс.
@@ -29,6 +29,8 @@ export type SliderProps = {
    * выключается — иначе ручка отстаёт от пальца.
    */
   smooth?: boolean
+  /** Палец на полосе: `media` утолщает дорожку и показывает ручку. */
+  active?: boolean
   class?: string
 }
 
@@ -78,8 +80,10 @@ export function Slider(props: SliderProps) {
       >
         <KobalteSlider.Track
           class={cn(
-            'relative h-1.5 w-full touch-none rounded-full bg-default',
-            // Зона попадания пальцем. Дорожка — 6 px, попасть в неё на ходу
+            'relative h-1 w-full touch-none rounded-full bg-foreground/15',
+            'transition-[height] duration-200 ease-out-fluid',
+            props.active === true && 'h-2',
+            // Зона попадания пальцем. Дорожка тонкая, попасть в неё на ходу
             // невозможно, поэтому растягиваем область указателя псевдоэлементом:
             // он не влияет на вёрстку и не меняет `getBoundingClientRect()`
             // дорожки, по которому Kobalte считает позицию.
@@ -88,14 +92,19 @@ export function Slider(props: SliderProps) {
         >
           <KobalteSlider.Fill
             class={cn(
-              'absolute h-full rounded-full bg-accent',
+              'absolute h-full rounded-full seek-fill seek-glow',
               props.smooth === true && 'transition-[width] duration-500 ease-linear',
             )}
           />
+          {/*
+            Ручка в покое — маленькая точка на конце заливки, под пальцем
+            вырастает: полоса читается как прогресс, а не как переключатель.
+          */}
           <KobalteSlider.Thumb
             class={cn(
-              'top-1/2 size-3.5 -translate-y-1/2 rounded-full bg-foreground shadow-[0_1px_4px_rgba(0,0,0,0.45)] outline-none',
-              'transition-transform duration-150 ease-out-fluid focus-visible:ring-2 focus-visible:ring-accent active:scale-125',
+              'top-1/2 size-3 -translate-y-1/2 rounded-full bg-foreground shadow-[0_1px_4px_rgba(0,0,0,0.45)] outline-none',
+              'transition-transform duration-200 ease-out-fluid focus-visible:ring-2 focus-visible:ring-accent',
+              props.active === true ? 'scale-150' : 'scale-75',
               props.smooth === true && 'transition-[left,transform] duration-500 ease-linear',
             )}
             aria-label={props.ariaLabel}

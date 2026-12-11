@@ -16,8 +16,8 @@ use std::{sync::Arc, time::Duration};
 use tauri::{App, Manager, Runtime};
 
 use crate::application::{
-    HistoryService, LibraryService, PlayerService, PlaylistService, ProgressCallback,
-    RecoveryReport, ScanService, SearchService, StatisticsService, TrackRemovalService,
+    HistoryService, LibraryService, PlayerService, ProgressCallback, RecoveryReport, ScanService,
+    StatisticsService, TrackRemovalService,
 };
 use crate::error::CoreResult;
 use crate::infrastructure::android::{
@@ -26,8 +26,7 @@ use crate::infrastructure::android::{
 };
 use crate::infrastructure::sqlite::{
     self, SqliteAlbumRepository, SqliteArtistRepository, SqliteFavoriteRepository,
-    SqliteHistoryRepository, SqlitePlaylistRepository, SqliteSearchRepository,
-    SqliteSmartPlaylistRepository, SqliteStatisticsRepository, SqliteTaxonomyRepository,
+    SqliteHistoryRepository, SqliteStatisticsRepository, SqliteTaxonomyRepository,
     SqliteTrackRepository, DB_FILE_NAME,
 };
 use crate::state::AppState;
@@ -73,24 +72,6 @@ pub fn run() {
             commands::library::library_roots,
             commands::library::library_remove_root,
             commands::library::artwork_uri,
-            commands::search::search_all,
-            commands::search::search_tracks,
-            commands::playlist::playlist_list,
-            commands::playlist::playlist_get,
-            commands::playlist::playlist_create,
-            commands::playlist::playlist_rename,
-            commands::playlist::playlist_delete,
-            commands::playlist::playlist_tracks,
-            commands::playlist::playlist_add_tracks,
-            commands::playlist::playlist_remove_at,
-            commands::playlist::playlist_reorder,
-            commands::playlist::smart_playlist_list,
-            commands::playlist::smart_playlist_get,
-            commands::playlist::smart_playlist_create,
-            commands::playlist::smart_playlist_update,
-            commands::playlist::smart_playlist_delete,
-            commands::playlist::smart_playlist_resolve,
-            commands::playlist::smart_playlist_preview,
             commands::favorites::favorite_toggle,
             commands::favorites::favorite_list,
             commands::history::history_record,
@@ -152,13 +133,6 @@ fn setup<R: Runtime>(app: &mut App<R>) -> CoreResult<()> {
         Arc::new(SqliteTaxonomyRepository::new(db.clone())),
         Arc::new(SqliteFavoriteRepository::new(db.clone())),
         Arc::new(AndroidArtworkAdapter::new(handle.clone())),
-    ));
-    let search = Arc::new(SearchService::new(Arc::new(SqliteSearchRepository::new(
-        db.clone(),
-    ))));
-    let playlists = Arc::new(PlaylistService::new(
-        Arc::new(SqlitePlaylistRepository::new(db.clone())),
-        Arc::new(SqliteSmartPlaylistRepository::new(db.clone())),
     ));
     let history = Arc::new(HistoryService::new(Arc::new(SqliteHistoryRepository::new(
         db.clone(),
@@ -222,8 +196,6 @@ fn setup<R: Runtime>(app: &mut App<R>) -> CoreResult<()> {
 
     app.manage(AppState {
         library,
-        search,
-        playlists,
         history,
         statistics,
         player,

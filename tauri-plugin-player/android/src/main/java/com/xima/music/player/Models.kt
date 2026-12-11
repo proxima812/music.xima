@@ -83,6 +83,9 @@ data class QueueItem(
     val artist: String?,
     val album: String?,
     val durationMs: Long,
+    /** Позиция в альбоме: по ней узнаётся стык, который должен остаться бесшовным. */
+    val trackNumber: Int?,
+    val discNumber: Int?,
     val artworkUri: String?,
 ) {
     fun toJson(): JSObject = JSObject()
@@ -92,6 +95,8 @@ data class QueueItem(
         .putOrNull("artist", artist)
         .putOrNull("album", album)
         .put("durationMs", durationMs)
+        .putOrNull("trackNumber", trackNumber)
+        .putOrNull("discNumber", discNumber)
         .putOrNull("artworkUri", artworkUri)
 }
 

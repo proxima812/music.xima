@@ -110,6 +110,8 @@ impl<R: Runtime> AndroidPlayerAdapter<R> {
             artist: track.artist_name.clone(),
             album: track.album_title.clone(),
             duration_ms: track.duration_ms,
+            track_number: track.track_number,
+            disc_number: track.disc_number,
             artwork_uri: track
                 .cover_key
                 .as_deref()

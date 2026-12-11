@@ -13,6 +13,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import kotlin.math.asin
+import kotlin.math.sin
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
@@ -58,6 +60,16 @@ internal class PlaybackController(
     private var fadeGain = 1f
     private var fadingOut = false
     private var fadeStep: Runnable? = null
+
+    /**
+     * Переключение, ждущее конца короткого затухания. Живёт отдельно от рампы:
+     * оборванная рампа обязана его выполнить, иначе нажатие «дальше» пропадёт,
+     * если в этот момент встала пауза.
+     */
+    private var pendingSwitch: (() -> Unit)? = null
+
+    private val switching: Boolean
+        get() = pendingSwitch != null
 
     /** Сколько реально отзвучало у текущего трека — по «стенным» часам, а не по позиции. */
     private var listenedTrackId: Long? = null
@@ -176,13 +188,11 @@ internal class PlaybackController(
     }
 
     fun next() = withPlayer { player ->
-        resetFade()
-        player.seekToNext()
+        switchWithFade(player) { it.seekToNext() }
     }
 
     fun previous() = withPlayer { player ->
-        resetFade()
-        player.seekToPrevious()
+        switchWithFade(player) { it.seekToPrevious() }
     }
 
     fun seek(positionMs: Long) = withPlayer { player ->
@@ -192,8 +202,7 @@ internal class PlaybackController(
 
     fun skipTo(index: Int) = withPlayer { player ->
         if (index in 0 until player.mediaItemCount) {
-            resetFade()
-            player.seekTo(index, 0L)
+            switchWithFade(player) { it.seekTo(index, 0L) }
         }
     }
 
@@ -382,8 +391,10 @@ internal class PlaybackController(
      */
     private fun maybeFadeOut(player: Player) {
         val fade = crossfadeMs
-        if (fade <= 0L || !player.isPlaying) return
+        if (fade <= 0L || !player.isPlaying || switching) return
         if (player.repeatMode == Player.REPEAT_MODE_ONE) return
+        // Стык внутри альбома играем встык: гасить его — портить сведение.
+        if (isGaplessSeam(player)) return
 
         val duration = player.duration
         if (duration == C.TIME_UNSET || duration <= 0L) return
@@ -430,26 +441,46 @@ internal class PlaybackController(
         applyGain()
     }
 
-    private fun rampTo(target: Float, durationMs: Long) {
-        cancelRamp()
+    /**
+     * Ведёт `fadeGain` к цели за `durationMs` по равномощной (equal-power) кривой.
+     *
+     * Линейный спуск слышен как провал громкости в середине стыка: два трека,
+     * затухающий и нарастающий, складываются не по амплитуде, а по мощности.
+     * Поэтому интерполируется не сама громкость, а угол: `gain = sin(угол)`,
+     * где 0 — тишина, π/2 — полная громкость. `onDone` вызывается ровно один раз,
+     * когда рампа дошла до конца; отменённая рампа его не вызывает.
+     */
+    private fun rampTo(
+        target: Float,
+        durationMs: Long,
+        // Затухание перед переключением само же его и запускает — гасить
+        // отложенную команду при старте такой рампы нельзя.
+        flushSwitch: Boolean = true,
+        onDone: (() -> Unit)? = null,
+    ) {
+        cancelRamp(flushSwitch)
         if (durationMs <= 0L) {
             fadeGain = target
             applyGain()
+            onDone?.invoke()
             return
         }
 
-        val from = fadeGain
+        val fromAngle = angleOf(fadeGain)
+        val targetAngle = angleOf(target)
         val startedAt = SystemClock.elapsedRealtime()
         val step = object : Runnable {
             override fun run() {
                 val elapsed = SystemClock.elapsedRealtime() - startedAt
                 val progress = (elapsed.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-                fadeGain = from + (target - from) * progress
+                val angle = fromAngle + (targetAngle - fromAngle) * progress
+                fadeGain = sin(angle).coerceIn(0f, 1f)
                 applyGain()
                 if (progress < 1f) {
                     main.postDelayed(this, FADE_STEP_MS)
                 } else {
                     fadeStep = null
+                    onDone?.invoke()
                 }
             }
         }
@@ -457,9 +488,58 @@ internal class PlaybackController(
         main.post(step)
     }
 
-    private fun cancelRamp() {
+    /** Обратное к `gain = sin(угол)`: 0 → 0, 1 → π/2. */
+    private fun angleOf(gain: Float): Float = asin(gain.coerceIn(0f, 1f))
+
+    /**
+     * Ручное переключение: трек не обрывается, а уходит в тишину за
+     * [MANUAL_FADE_OUT_MS] — этого хватает, чтобы снять щелчок, и мало,
+     * чтобы ждать. Второй тап подряд не ждёт первого: переключаем сразу.
+     * Кроссфейд выключен (0) или пауза — переключаем мгновенно, как раньше.
+     */
+    private fun switchWithFade(player: Player, action: (Player) -> Unit) {
+        if (crossfadeMs <= 0L || !player.isPlaying) {
+            resetFade()
+            action(player)
+            return
+        }
+
+        // Второй тап подряд не ждёт первого: первый уходит немедленно (его
+        // выполнит `cancelRamp`), второй следом.
+        if (switching) {
+            cancelRamp()
+            action(player)
+            return
+        }
+
+        fadingOut = false
+        pendingSwitch = { action(player) }
+        rampTo(0f, MANUAL_FADE_OUT_MS, flushSwitch = false) {
+            val switch = pendingSwitch
+            pendingSwitch = null
+            switch?.invoke()
+        }
+    }
+
+    /** Следующий в очереди — с учётом перемешивания и повтора. */
+    private fun isGaplessSeam(player: Player): Boolean {
+        val next = player.nextMediaItemIndex
+        if (next == C.INDEX_UNSET || next >= player.mediaItemCount) return false
+        return QueueMapper.isAlbumSeam(player.currentMediaItem, player.getMediaItemAt(next))
+    }
+
+    /**
+     * Снимает рампу. По умолчанию отложенное переключение не теряется, а
+     * выполняется сразу: иначе нажатие «дальше», совпавшее с паузой или сменой
+     * очереди, просто исчезло бы.
+     */
+    private fun cancelRamp(flushSwitch: Boolean = true) {
         fadeStep?.let { main.removeCallbacks(it) }
         fadeStep = null
+        if (!flushSwitch) return
+        val switch = pendingSwitch
+        pendingSwitch = null
+        switch?.invoke()
     }
 
     private fun applyGain() {
@@ -497,7 +577,11 @@ internal class PlaybackController(
             flushListening()
             when (reason) {
                 Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT -> resetFade()
-                Player.MEDIA_ITEM_TRANSITION_REASON_AUTO -> fadeIn(crossfadeMs)
+                // Сам собой трек сменился либо после затухания хвоста — тогда
+                // поднимаем его из тишины, либо на бесшовном стыке альбома, где
+                // хвост не гасили: там подъём только испортил бы склейку.
+                Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ->
+                    if (fadingOut) fadeIn(crossfadeMs) else resetFade()
                 else -> fadeIn(minOf(crossfadeMs, MANUAL_FADE_IN_MS))
             }
             listenedTrackId = QueueMapper.trackIdOf(mediaItem)
@@ -553,6 +637,8 @@ internal class PlaybackController(
         const val FADE_STEP_MS = 50L
         /** Нарастание после ручного переключения: снимает щелчок, но не тянет. */
         const val MANUAL_FADE_IN_MS = 300L
+        /** Затухание перед ручным переключением: 200 мс не слышно как ожидание. */
+        const val MANUAL_FADE_OUT_MS = 200L
         const val MAX_CROSSFADE_MS = 12_000L
         const val MAX_PENDING = 64
         const val MIN_SPEED = 0.25f
